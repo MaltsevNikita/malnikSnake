@@ -1,0 +1,264 @@
+const WIDTH = 600, HEIGHT = 600;
+const CELL_SIZE = 20;
+const COLS = WIDTH / CELL_SIZE;
+const ROWS = HEIGHT / CELL_SIZE;
+const BASE_FPS = 5;
+const MATH_INTERVAL = 40000;
+const MIN_SPEED = 1;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const UP = { x: 0, y: -1 };
+const DOWN = { x: 0, y: 1 };
+const LEFT = { x: -1, y: 0 };
+const RIGHT = { x: 1, y: 0 };
+
+let snake = [];
+let direction = RIGHT;
+let food = null;
+let score = 0;
+let gameState = 'playing';
+let lastMathTime = 0;
+let mathQuestion = '';
+let mathAnswer = 0;
+let userInput = '';
+let slowdownMultiplier = 1.0;
+let gameLoopId = null;
+
+function randomFood(snake) {
+  const free = [];
+  for (let x = 0; x < COLS; x++) {
+    for (let y = 0; y < ROWS; y++) {
+      if (!snake.some(seg => seg.x === x && seg.y === y)) {
+        free.push({ x, y });
+      }
+    }
+  }
+  if (free.length === 0) return null;
+  return free[Math.floor(Math.random() * free.length)];
+}
+
+function resetGame() {
+  snake = [{ x: Math.floor(COLS / 2), y: Math.floor(ROWS / 2) }];
+  direction = { ...RIGHT };
+  food = randomFood(snake);
+  score = 0;
+  gameState = 'playing';
+  lastMathTime = Date.now();
+  mathQuestion = '';
+  mathAnswer = 0;
+  userInput = '';
+  slowdownMultiplier = 1.0;
+}
+
+function getSpeed(score, slowdownMultiplier) {
+  return Math.max(MIN_SPEED, Math.floor(BASE_FPS * Math.pow(1.01, score) * slowdownMultiplier));
+}
+
+function generateMathProblem() {
+  const a = Math.floor(Math.random() * 20) + 1;
+  const b = Math.floor(Math.random() * 20) + 1;
+  if (Math.random() < 0.5) {
+    return { question: `${a} + ${b} = ?`, answer: a + b };
+  }
+  if (a < b) {
+    return { question: `${b} - ${a} = ?`, answer: b - a };
+  }
+  return { question: `${a} - ${b} = ?`, answer: a - b };
+}
+
+function move() {
+  const head = snake[0];
+  const newHead = {
+    x: (head.x + direction.x + COLS) % COLS,
+    y: (head.y + direction.y + ROWS) % ROWS,
+  };
+  snake.unshift(newHead);
+  if (food && newHead.x === food.x && newHead.y === food.y) {
+    score++;
+    food = randomFood(snake);
+  } else {
+    snake.pop();
+  }
+  if (snake.some((seg, i) => i > 0 && seg.x === snake[0].x && seg.y === snake[0].y)) {
+    gameState = 'game_over';
+  }
+}
+
+function handleKey(e) {
+  if (e.code === 'Escape') {
+    if (gameLoopId) {
+      clearTimeout(gameLoopId);
+      gameLoopId = null;
+    }
+    return;
+  }
+
+  if (gameState === 'game_over') {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      resetGame();
+      if (!gameLoopId) gameTick();
+    }
+    return;
+  }
+
+  if (gameState === 'paused') {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      gameState = 'playing';
+      lastMathTime = Date.now();
+    }
+    return;
+  }
+
+  if (gameState === 'math_puzzle') {
+    if (e.code === 'Backspace') {
+      userInput = userInput.slice(0, -1);
+      e.preventDefault();
+      return;
+    }
+    if (e.code === 'Enter') {
+      if (userInput !== '' && /^-?\d+$/.test(userInput)) {
+        if (parseInt(userInput, 10) === mathAnswer) {
+          slowdownMultiplier /= 1.01;
+          if (slowdownMultiplier < MIN_SPEED / BASE_FPS) {
+            slowdownMultiplier = MIN_SPEED / BASE_FPS;
+          }
+          gameState = 'playing';
+          lastMathTime = Date.now();
+        }
+      }
+      userInput = '';
+      e.preventDefault();
+      return;
+    }
+    if (/^[0-9]$/.test(e.key)) {
+      userInput += e.key;
+      return;
+    }
+    if (e.key === '-' && userInput === '') {
+      userInput += '-';
+      return;
+    }
+    return;
+  }
+
+  if (gameState === 'playing') {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      gameState = 'paused';
+      return;
+    }
+    if (e.code === 'ArrowUp' && direction !== DOWN) {
+      direction = { ...UP };
+      e.preventDefault();
+    } else if (e.code === 'ArrowDown' && direction !== UP) {
+      direction = { ...DOWN };
+      e.preventDefault();
+    } else if (e.code === 'ArrowLeft' && direction !== RIGHT) {
+      direction = { ...LEFT };
+      e.preventDefault();
+    } else if (e.code === 'ArrowRight' && direction !== LEFT) {
+      direction = { ...RIGHT };
+      e.preventDefault();
+    }
+  }
+}
+
+function draw() {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+  ctx.fillStyle = '#0f0';
+  for (const seg of snake) {
+    ctx.fillRect(seg.x * CELL_SIZE, seg.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+  }
+
+  if (food) {
+    ctx.fillStyle = '#f00';
+    ctx.fillRect(food.x * CELL_SIZE, food.y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+  }
+
+  const speed = getSpeed(score, slowdownMultiplier);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '24px Arial';
+  ctx.textBaseline = 'top';
+  ctx.fillText(`Счёт: ${score}  Скорость: ${speed} FPS`, 10, 10);
+
+  let timerText;
+  if (gameState === 'playing') {
+    const remaining = Math.max(0, MATH_INTERVAL - (Date.now() - lastMathTime));
+    const seconds = Math.floor(remaining / 1000);
+    timerText = `Пример через: ${seconds}с`;
+  } else if (gameState === 'math_puzzle') {
+    timerText = 'Пример через: --с';
+  } else {
+    timerText = '';
+  }
+
+  if (timerText) {
+    ctx.textAlign = 'right';
+    ctx.fillText(timerText, WIDTH - 10, 10);
+    ctx.textAlign = 'left';
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  if (gameState === 'game_over') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = '#fff';
+    ctx.font = '48px Arial';
+    ctx.fillText('Игра окончена!', WIDTH / 2, HEIGHT / 2 - 40);
+    ctx.font = '24px Arial';
+    ctx.fillText('Нажмите ПРОБЕЛ чтобы начать заново или ESC для выхода', WIDTH / 2, HEIGHT / 2 + 20);
+  } else if (gameState === 'paused') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = '#fff';
+    ctx.font = '48px Arial';
+    ctx.fillText('ПАУЗА', WIDTH / 2, HEIGHT / 2);
+  } else if (gameState === 'math_puzzle') {
+    ctx.fillStyle = 'rgba(30, 30, 30, 0.7)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.font = '36px Arial';
+    ctx.fillStyle = '#ffff64';
+    ctx.fillText(mathQuestion, WIDTH / 2, HEIGHT / 2 - 60);
+    ctx.font = '36px Arial';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`Ответ: ${userInput || '_'}`, WIDTH / 2, HEIGHT / 2);
+    ctx.font = '24px Arial';
+    ctx.fillStyle = '#c8c8c8';
+    ctx.fillText('Введите ответ и нажмите Enter', WIDTH / 2, HEIGHT / 2 + 50);
+  }
+
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+}
+
+function gameTick() {
+  if (gameState === 'playing') {
+    const now = Date.now();
+    if (now - lastMathTime >= MATH_INTERVAL) {
+      const prob = generateMathProblem();
+      mathQuestion = prob.question;
+      mathAnswer = prob.answer;
+      userInput = '';
+      gameState = 'math_puzzle';
+    } else {
+      move();
+    }
+  }
+  draw();
+  const delay = 1000 / getSpeed(score, slowdownMultiplier);
+  gameLoopId = setTimeout(gameTick, delay);
+}
+
+document.addEventListener('keydown', handleKey);
+
+resetGame();
+gameTick();
