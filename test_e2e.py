@@ -6,7 +6,7 @@ import pytest
 
 pygame.init()
 
-from snake import move, reset_game, random_food, handle_key, get_speed, UP, DOWN, LEFT, RIGHT, COLS, ROWS, CELL_SIZE
+from snake import move, reset_game, random_food, handle_key, get_speed, generate_math_problem, UP, DOWN, LEFT, RIGHT, COLS, ROWS, CELL_SIZE, MATH_INTERVAL, BASE_FPS, MIN_SPEED
 
 
 def test_reset_game():
@@ -138,20 +138,42 @@ def test_pause_no_toggle_during_game_over():
 def test_get_speed_starts_at_base():
     assert get_speed(0) == 5
 
+
 def test_get_speed_increases_with_score():
-    assert get_speed(1) == 5  # int(5 * 1.01) = int(5.05) = 5
-    assert get_speed(2) == 5  # int(5 * 1.0201) = int(5.1005) = 5
-    assert get_speed(19) > 5  # 1.01**19 ≈ 1.208 → int(5 * 1.208) = 6
+    assert get_speed(0) == 5
+    assert get_speed(1, 1.0) == 5
+    assert get_speed(2, 1.0) == 5
+    assert get_speed(19, 1.0) > 5
+
 
 def test_get_speed_never_zero():
     for s in range(100):
         assert get_speed(s) > 0
 
-def test_move_does_not_run_when_paused():
-    """Симулируем: ставим паузу, пытаемся двигаться — состояние не меняется."""
-    snake, direction, food, score = reset_game()
-    paused = True
-    if not paused:
-        snake, direction, food, score, game_over, ate = move(snake, direction, food, score)
-    assert len(snake) == 1
-    assert snake[0] == (COLS // 2, ROWS // 2)
+
+def test_generate_math_problem_returns_question_and_answer():
+    q, a = generate_math_problem()
+    assert isinstance(q, str)
+    assert isinstance(a, int)
+    assert "?" in q
+    assert a >= 0
+
+
+def test_generate_math_problem_answer_correct():
+    for _ in range(100):
+        q, a = generate_math_problem()
+        if "+" in q:
+            parts = q.replace("= ?", "").split(" + ")
+            assert int(parts[0]) + int(parts[1]) == a
+        elif "-" in q:
+            parts = q.replace("= ?", "").split(" - ")
+            assert int(parts[0]) - int(parts[1]) == a
+
+
+def test_get_speed_with_slowdown():
+    assert get_speed(0, 1.0) >= get_speed(0, 0.5)
+
+
+def test_get_speed_never_below_min():
+    assert get_speed(0, 0.01) >= MIN_SPEED
+    assert get_speed(100, 0.001) >= MIN_SPEED
