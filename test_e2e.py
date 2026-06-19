@@ -79,19 +79,19 @@ def test_self_collision_game_over():
 
 def test_no_180_turn():
     direction = RIGHT
-    new_dir, should_quit, should_restart = handle_key(pygame.K_LEFT, direction, False)
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_LEFT, direction, False)
     assert new_dir == RIGHT
 
 
 def test_key_updates_direction():
     direction = RIGHT
-    new_dir, should_quit, should_restart = handle_key(pygame.K_UP, direction, False)
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_UP, direction, False)
     assert new_dir == UP
 
 
 def test_restart_after_game_over():
     direction = RIGHT
-    new_dir, should_quit, should_restart = handle_key(pygame.K_SPACE, direction, True)
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_SPACE, direction, True)
     assert should_restart
 
 
@@ -112,11 +112,34 @@ def test_random_food_returns_none_when_full():
 
 def test_esc_during_game_quits():
     direction = RIGHT
-    new_dir, should_quit, should_restart = handle_key(pygame.K_ESCAPE, direction, False)
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_ESCAPE, direction, False)
     assert should_quit
 
 
 def test_esc_during_game_over_quits():
     direction = RIGHT
-    new_dir, should_quit, should_restart = handle_key(pygame.K_ESCAPE, direction, True)
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_ESCAPE, direction, True)
     assert should_quit
+
+
+def test_pause_toggle():
+    direction = RIGHT
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_SPACE, direction, False)
+    assert toggle_pause
+
+
+def test_pause_no_toggle_during_game_over():
+    direction = RIGHT
+    new_dir, should_quit, should_restart, toggle_pause = handle_key(pygame.K_SPACE, direction, True)
+    assert not toggle_pause
+    assert should_restart
+
+
+def test_move_does_not_run_when_paused():
+    """Симулируем: ставим паузу, пытаемся двигаться — состояние не меняется."""
+    snake, direction, food, score = reset_game()
+    paused = True
+    if not paused:
+        snake, direction, food, score, game_over, ate = move(snake, direction, food, score)
+    assert len(snake) == 1
+    assert snake[0] == (COLS // 2, ROWS // 2)

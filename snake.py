@@ -45,22 +45,24 @@ def move(snake, direction, food, score):
     return snake, direction, food, score, game_over, ate
 
 def handle_key(event_key, direction, game_over):
-    """Return (new_direction, should_quit, should_restart)."""
+    """Return (new_direction, should_quit, should_restart, toggle_pause)."""
     if event_key == pygame.K_ESCAPE:
-        return direction, True, False
+        return direction, True, False, False
     if game_over:
         if event_key == pygame.K_SPACE:
-            return direction, False, True
-        return direction, False, False
+            return direction, False, True, False
+        return direction, False, False, False
+    if event_key == pygame.K_SPACE:
+        return direction, False, False, True
     if event_key == pygame.K_UP and direction != DOWN:
-        return UP, False, False
+        return UP, False, False, False
     if event_key == pygame.K_DOWN and direction != UP:
-        return DOWN, False, False
+        return DOWN, False, False, False
     if event_key == pygame.K_LEFT and direction != RIGHT:
-        return LEFT, False, False
+        return LEFT, False, False, False
     if event_key == pygame.K_RIGHT and direction != LEFT:
-        return RIGHT, False, False
-    return direction, False, False
+        return RIGHT, False, False, False
+    return direction, False, False, False
 
 # --- Main Game Loop ---
 
@@ -74,21 +76,25 @@ if __name__ == "__main__":
     snake, direction, food, score = reset_game()
     running = True
     game_over = False
+    paused = False
 
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
             if event.type == pygame.KEYDOWN:
-                new_dir, should_quit, should_restart = handle_key(event.key, direction, game_over)
+                new_dir, should_quit, should_restart, toggle_pause = handle_key(event.key, direction, game_over)
                 direction = new_dir
                 if should_quit:
                     running = False
                 if should_restart:
                     snake, direction, food, score = reset_game()
                     game_over = False
+                    paused = False
+                if toggle_pause:
+                    paused = not paused
 
-        if not game_over:
+        if not game_over and not paused:
             snake, direction, food, score, game_over, _ = move(snake, direction, food, score)
 
         screen.fill((0, 0, 0))
@@ -100,6 +106,7 @@ if __name__ == "__main__":
             pygame.draw.rect(screen, (255, 0, 0), rect)
         score_text = font.render(f"Score: {score}", True, (255, 255, 255))
         screen.blit(score_text, (10, 10))
+
         if game_over:
             overlay = pygame.Surface((WIDTH, HEIGHT))
             overlay.set_alpha(128)
@@ -109,6 +116,14 @@ if __name__ == "__main__":
             text2 = font.render("Press SPACE to restart or ESC to exit", True, (255, 255, 255))
             screen.blit(text1, (WIDTH // 2 - text1.get_width() // 2, HEIGHT // 2 - 40))
             screen.blit(text2, (WIDTH // 2 - text2.get_width() // 2, HEIGHT // 2 + 20))
+        elif paused:
+            overlay = pygame.Surface((WIDTH, HEIGHT))
+            overlay.set_alpha(128)
+            overlay.fill((0, 0, 0))
+            screen.blit(overlay, (0, 0))
+            text_pause = big_font.render("PAUSED", True, (255, 255, 255))
+            screen.blit(text_pause, (WIDTH // 2 - text_pause.get_width() // 2, HEIGHT // 2 - 24))
+
         pygame.display.flip()
         clock.tick(FPS)
 
