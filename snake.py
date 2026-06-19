@@ -8,12 +8,16 @@ WIDTH, HEIGHT = 600, 600
 CELL_SIZE = 20
 COLS = WIDTH // CELL_SIZE
 ROWS = HEIGHT // CELL_SIZE
-FPS = 5
+BASE_FPS = 5
 
 UP = (0, -1)
 DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
+
+def get_speed(score):
+    return int(BASE_FPS * (1.01 ** score))
+
 
 # --- Game Logic Functions ---
 
@@ -104,7 +108,7 @@ if __name__ == "__main__":
         if food:
             rect = (food[0] * CELL_SIZE, food[1] * CELL_SIZE, CELL_SIZE, CELL_SIZE)
             pygame.draw.rect(screen, (255, 0, 0), rect)
-        score_text = font.render(f"Score: {score}", True, (255, 255, 255))
+        score_text = font.render(f"Score: {score}  Speed: {get_speed(score)} FPS", True, (255, 255, 255))
         screen.blit(score_text, (10, 10))
 
         if game_over:
@@ -125,6 +129,6 @@ if __name__ == "__main__":
             screen.blit(text_pause, (WIDTH // 2 - text_pause.get_width() // 2, HEIGHT // 2 - 24))
 
         pygame.display.flip()
-        clock.tick(FPS)
+        clock.tick(get_speed(score))
 
     pygame.quit()
