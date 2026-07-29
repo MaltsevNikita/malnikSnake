@@ -19,13 +19,13 @@ LEFT = (-1, 0)
 RIGHT = (1, 0)
 
 def get_speed(score, slowdown_multiplier=1.0):
-    speed = int(BASE_FPS * (1.01 ** score) * slowdown_multiplier)
+    speed = int(BASE_FPS * (1.1 ** (score / 5)) * slowdown_multiplier)
     return max(MIN_SPEED, speed)
 
 
 def generate_math_problem():
-    a = random.randint(1, 20)
-    b = random.randint(1, 20)
+    a = random.randint(1, 10)
+    b = random.randint(1, 10)
     if random.choice([True, False]):
         answer = a + b
         question = f"{a} + {b} = ?"
@@ -74,7 +74,7 @@ def handle_key(event_key, direction, game_over):
         if event_key == pygame.K_SPACE:
             return direction, False, True, False
         return direction, False, False, False
-    if event_key == pygame.K_SPACE:
+    if event_key in (pygame.K_SPACE, pygame.K_p):
         return direction, False, False, True
     if event_key == pygame.K_UP and direction != DOWN:
         return UP, False, False, False

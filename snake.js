@@ -53,12 +53,12 @@ function resetGame() {
 }
 
 function getSpeed(score, slowdownMultiplier) {
-  return Math.max(MIN_SPEED, Math.floor(BASE_FPS * Math.pow(1.01, score) * slowdownMultiplier));
+  return Math.max(MIN_SPEED, Math.floor(BASE_FPS * Math.pow(1.1, score / 5) * slowdownMultiplier));
 }
 
 function generateMathProblem() {
-  const a = Math.floor(Math.random() * 20) + 1;
-  const b = Math.floor(Math.random() * 20) + 1;
+  const a = Math.floor(Math.random() * 10) + 1;
+  const b = Math.floor(Math.random() * 10) + 1;
   if (Math.random() < 0.5) {
     return { question: `${a} + ${b} = ?`, answer: a + b };
   }
@@ -105,7 +105,7 @@ function handleKey(e) {
   }
 
   if (gameState === 'paused') {
-    if (e.code === 'Space') {
+    if (e.code === 'Space' || e.code === 'KeyP') {
       e.preventDefault();
       gameState = 'playing';
       lastMathTime = Date.now();
@@ -146,7 +146,7 @@ function handleKey(e) {
   }
 
   if (gameState === 'playing') {
-    if (e.code === 'Space') {
+    if (e.code === 'Space' || e.code === 'KeyP') {
       e.preventDefault();
       gameState = 'paused';
       return;
