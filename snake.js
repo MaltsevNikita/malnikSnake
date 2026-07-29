@@ -260,5 +260,19 @@ function gameTick() {
 
 document.addEventListener('keydown', handleKey);
 
+document.querySelectorAll('.dpad-btn').forEach(btn => {
+  const dir = btn.dataset.dir;
+  const handler = e => {
+    e.preventDefault();
+    if (gameState !== 'playing') return;
+    if (dir === 'up' && direction !== DOWN) direction = { ...UP };
+    else if (dir === 'down' && direction !== UP) direction = { ...DOWN };
+    else if (dir === 'left' && direction !== RIGHT) direction = { ...LEFT };
+    else if (dir === 'right' && direction !== LEFT) direction = { ...RIGHT };
+  };
+  btn.addEventListener('touchstart', handler, { passive: false });
+  btn.addEventListener('mousedown', handler);
+});
+
 resetGame();
 gameTick();
