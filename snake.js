@@ -258,6 +258,24 @@ function gameTick() {
   gameLoopId = setTimeout(gameTick, delay);
 }
 
+function resizeCanvas() {
+  const pad = 16;
+  const dpad = document.getElementById('dpad');
+  const dpadVisible = getComputedStyle(dpad).display !== 'none';
+  const dpadHeight = dpadVisible ? dpad.offsetHeight + 40 : 0;
+  const size = Math.min(
+    window.innerWidth - pad * 2,
+    window.innerHeight - pad * 2 - dpadHeight,
+    600
+  );
+  if (size < 100) return;
+  canvas.style.width = size + 'px';
+  canvas.style.height = size + 'px';
+}
+
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', resizeCanvas);
+
 document.addEventListener('keydown', handleKey);
 
 document.querySelectorAll('.dpad-btn').forEach(btn => {
@@ -274,5 +292,6 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
   btn.addEventListener('mousedown', handler);
 });
 
+resizeCanvas();
 resetGame();
 gameTick();
