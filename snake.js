@@ -6,6 +6,17 @@ const BASE_FPS = 5;
 const MATH_INTERVAL = 40000;
 const MIN_SPEED = 1;
 
+// Система лимитов времени для ребёнка 7 лет
+const TIME_LIMITS = {
+  'dima': 20 * 60 * 1000, // 20 минут для Димы
+  'papa': null // Без ограничений для папы
+};
+
+// Текущий режим (по умолчанию детский)
+let gameMode = 'dima';
+let gameStartTime = 0;
+let remainingTime = TIME_LIMITS.dima;
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
@@ -50,6 +61,49 @@ function resetGame() {
   mathAnswer = 0;
   userInput = '';
   slowdownMultiplier = 1.0;
+  gameStartTime = Date.now();
+  remainingTime = TIME_LIMITS[gameMode];
+}
+
+function switchGameMode(mode) {
+  gameMode = mode;
+  remainingTime = TIME_LIMITS[mode];
+  resetGame();
+  updateUIindicators();
+}
+
+function checkTimeLimit() {
+  if (gameMode === 'papa' || remainingTime === null) return true;
+  
+  const elapsed = Date.now() - gameStartTime;
+  remainingTime = Math.max(0, TIME_LIMITS[gameMode] - elapsed);
+  
+  if (remainingTime <= 0) {
+    gameState = 'time_limit';
+    return false;
+  }
+  return true;
+}
+
+function formatTime(ms) {
+  const minutes = Math.floor(ms / 60000);
+  const seconds = Math.floor((ms % 60000) / 1000);
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function updateUIindicators() {
+  const modeElement = document.getElementById('modeIndicator');
+  const timeElement = document.getElementById('timeIndicator');
+  
+  if (modeElement) {
+    modeElement.textContent = gameMode === 'dima' ? 'Дима 👶 (20 мин)' : 'Папа 👨 (без ограничений)';
+  }
+  
+  if (timeElement && gameMode === 'dima' && remainingTime !== null) {
+    timeElement.textContent = `Осталось: ${formatTime(remainingTime)}`;
+  } else if (timeElement) {
+    timeElement.textContent = '';
+  }
 }
 
 function getSpeed(score, slowdownMultiplier) {
@@ -95,8 +149,20 @@ function handleKey(e) {
     return;
   }
 
-  if (gameState === 'game_over') {
-    if (e.code === 'Space') {
+  // Горячие клавиши для переключения режимов (только для тестов)
+  if (e.code === 'KeyD' && e.ctrlKey && e.shiftKey) {
+    e.preventDefault();
+    switchGameMode('dima');
+    return;
+  }
+  if (e.code === 'KeyP' && e.ctrlKey && e.shiftKey) {
+    e.preventDefault();
+    switchGameMode('papa');
+    return;
+  }
+
+  if (gameState === 'game_over' || gameState === 'time_limit') {
+    if (e.code === 'Space' && gameState === 'game_over') {
       e.preventDefault();
       resetGame();
       if (!gameLoopId) gameTick();
@@ -186,7 +252,19 @@ function draw() {
   ctx.fillStyle = '#fff';
   ctx.font = '24px Arial';
   ctx.textBaseline = 'top';
-  ctx.fillText(`Счёт: ${score}  Скорость: ${speed} FPS`, 10, 10);
+  
+  // Отображаем оставшееся время и режим
+  let timeText = '';
+  if (gameMode === 'dima' && remainingTime !== null) {
+    timeText = `Время: ${formatTime(remainingTime)} | `;
+  }
+  ctx.fillText(`${timeText}Счёт: ${score}  Скорость: ${speed} FPS`, 10, 10);
+  
+  // Режим игры в правом верхнем углу
+  ctx.textAlign = 'right';
+  const modeText = gameMode === 'dima' ? 'Дима 👶' : 'Папа 👨';
+  ctx.fillText(modeText, WIDTH - 10, 10);
+  ctx.textAlign = 'left';
 
   let timerText;
   if (gameState === 'playing') {
@@ -234,14 +312,34 @@ function draw() {
     ctx.font = '24px Arial';
     ctx.fillStyle = '#c8c8c8';
     ctx.fillText('Введите ответ и нажмите Enter', WIDTH / 2, HEIGHT / 2 + 50);
+  } else if (gameState === 'time_limit') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.font = '48px Arial';
+    ctx.fillText('Время вышло!', WIDTH / 2, HEIGHT / 2 - 40);
+    ctx.font = '24px Arial';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('Игра закончена. Можно отдохнуть!', WIDTH / 2, HEIGHT / 2 + 20);
+    ctx.font = '18px Arial';
+    ctx.fillText('Нажмите ESC для выхода', WIDTH / 2, HEIGHT / 2 + 60);
   }
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
+  
+  // Обновляем HTML-индикаторы
+  updateUIindicators();
 }
 
 function gameTick() {
   if (gameState === 'playing') {
+    // Проверяем лимит времени
+    if (!checkTimeLimit()) {
+      draw();
+      return;
+    }
+    
     const now = Date.now();
     if (now - lastMathTime >= MATH_INTERVAL) {
       const prob = generateMathProblem();
@@ -307,4 +405,5 @@ document.querySelectorAll('.dpad-btn').forEach(btn => {
 
 resizeCanvas();
 resetGame();
+updateUIindicators();
 gameTick();
