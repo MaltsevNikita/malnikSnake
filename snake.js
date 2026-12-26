@@ -12,12 +12,10 @@ const TIME_LIMITS = {
   'papa': null // Без ограничений для папы
 };
 
-// Текущий режим (по умолчанию детский)
+// Текущий режим (только Дима)
 let gameMode = 'dima';
 let gameStartTime = 0;
 let remainingTime = TIME_LIMITS.dima;
-let passwordInput = '';
-let passwordMode = false;
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -67,12 +65,7 @@ function resetGame() {
   remainingTime = TIME_LIMITS[gameMode];
 }
 
-function switchGameMode(mode) {
-  gameMode = mode;
-  remainingTime = TIME_LIMITS[mode];
-  resetGame();
-  updateUIindicators();
-}
+// Переключение режимов отключено
 
 function checkTimeLimit() {
   if (gameMode === 'papa' || remainingTime === null) return true;
@@ -151,41 +144,7 @@ function handleKey(e) {
     return;
   }
 
-  // Переключение в режим ввода пароля
-  if (e.code === 'KeyP' && e.ctrlKey && e.shiftKey) {
-    e.preventDefault();
-    passwordMode = true;
-    passwordInput = '';
-    gameState = 'password';
-    return;
-  }
-  
-  // Ввод пароля
-  if (passwordMode) {
-    if (e.code === 'Enter') {
-      if (passwordInput === '123') {
-        switchGameMode('papa');
-        passwordMode = false;
-      } else {
-        passwordInput = '';
-      }
-      gameState = 'playing';
-      return;
-    }
-    if (e.code === 'Escape') {
-      passwordMode = false;
-      gameState = 'playing';
-      return;
-    }
-    if (/^[0-9]$/.test(e.key)) {
-      passwordInput += e.key;
-      return;
-    }
-    if (e.code === 'Backspace') {
-      passwordInput = passwordInput.slice(0, -1);
-      return;
-    }
-  }
+  // Переключение режимов отключено
 
   if (gameState === 'game_over' || gameState === 'time_limit') {
     if (e.code === 'Space' && gameState === 'game_over') {
@@ -349,19 +308,7 @@ function draw() {
     ctx.fillText('Игра закончена. Можно отдохнуть!', WIDTH / 2, HEIGHT / 2 + 20);
     ctx.font = '18px Arial';
     ctx.fillText('Нажмите ESC для выхода', WIDTH / 2, HEIGHT / 2 + 60);
-  } else if (gameState === 'password') {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = '#4ecdc4';
-    ctx.font = '36px Arial';
-    ctx.fillText('Введите пароль:', WIDTH / 2, HEIGHT / 2 - 60);
-    ctx.font = '48px Arial';
-    ctx.fillStyle = '#fff';
-    ctx.fillText('*'.repeat(passwordInput.length) || '_', WIDTH / 2, HEIGHT / 2);
-    ctx.font = '18px Arial';
-    ctx.fillStyle = '#c8c8c8';
-    ctx.fillText('Enter - подтвердить, ESC - отмена', WIDTH / 2, HEIGHT / 2 + 50);
-  }
+  // Состояние password отключено
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
@@ -427,19 +374,7 @@ window.addEventListener('orientationchange', resizeCanvas);
 
 document.addEventListener('keydown', handleKey);
 
-document.querySelectorAll('.dpad-btn').forEach(btn => {
-  const dir = btn.dataset.dir;
-  const handler = e => {
-    e.preventDefault();
-    if (gameState !== 'playing') return;
-    if (dir === 'up' && direction !== DOWN) direction = { ...UP };
-    else if (dir === 'down' && direction !== UP) direction = { ...DOWN };
-    else if (dir === 'left' && direction !== RIGHT) direction = { ...LEFT };
-    else if (dir === 'right' && direction !== LEFT) direction = { ...RIGHT };
-  };
-  btn.addEventListener('touchstart', handler, { passive: false });
-  btn.addEventListener('mousedown', handler);
-});
+// Кнопки управления убраны для нетбука
 
 resizeCanvas();
 resetGame();
