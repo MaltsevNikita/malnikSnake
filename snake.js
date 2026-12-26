@@ -263,14 +263,27 @@ function resizeCanvas() {
   const dpad = document.getElementById('dpad');
   const dpadVisible = getComputedStyle(dpad).display !== 'none';
   const dpadHeight = dpadVisible ? dpad.offsetHeight + 40 : 0;
-  const size = Math.min(
-    window.innerWidth - pad * 2,
-    window.innerHeight - pad * 2 - dpadHeight,
-    600
-  );
-  if (size < 100) return;
-  canvas.style.width = size + 'px';
-  canvas.style.height = size + 'px';
+
+  const dpr = window.devicePixelRatio || 1;
+  const availW = window.innerWidth - pad * 2;
+  const availH = window.innerHeight - pad * 2 - dpadHeight;
+
+  // Целое число физических пикселей на клетку. Без дробного масштабирования
+  // между сегментами змейки не появляются щели и тёмные полосы.
+  let cell = Math.floor((Math.min(availW, availH) * dpr) / COLS);
+  if (cell < 4) cell = 4;
+
+  const px = cell * COLS;
+  canvas.width = px;
+  canvas.height = px;
+  canvas.style.width = px / dpr + 'px';
+  canvas.style.height = px / dpr + 'px';
+
+  // Логическая система координат остаётся 600x600 (клетка 20),
+  // масштаб переводит её в физические пиксели ровно, без остатка.
+  const scale = cell / CELL_SIZE;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.imageSmoothingEnabled = false;
 }
 
 window.addEventListener('resize', resizeCanvas);
